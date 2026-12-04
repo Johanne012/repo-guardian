@@ -36,6 +36,14 @@ jobs:
           REPORT_PATH: report.json
         run: python agent/monitor.py
 
+      - name: Discover Android-capable repositories
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GUARDIAN_PAT: ${{ secrets.GUARDIAN_PAT }}
+          GITHUB_OWNER: Johanne012
+          ANDROID_REPORT_PATH: android-readiness-discovery.json
+        run: python agent/android_readiness.py
+
       - name: Run Decision
         env:
           REPORT_PATH: report.json
@@ -71,6 +79,7 @@ jobs:
             summary.md
             notify.flag
             healer_actions.json
+            android-readiness-discovery.json
           retention-days: 30
           if-no-files-found: ignore
 
@@ -78,3 +87,7 @@ jobs:
         run: |
           echo "## Repo Guardian" >> $GITHUB_STEP_SUMMARY
           if [ -f summary.md ]; then cat summary.md >> $GITHUB_STEP_SUMMARY; fi
+          if [ -f android-readiness-discovery.json ]; then
+            echo '## Android readiness discovery (structure only)' >> $GITHUB_STEP_SUMMARY
+            python -c "import json; d=json.load(open('android-readiness-discovery.json')); print(f\"- Repositories scanned: {d['total_repositories']}\") ; print(f\"- Android candidates: {d['android_candidates']}\") ; print(f\"- Partial/errors: {d['scan_errors_or_partial']}\")" >> $GITHUB_STEP_SUMMARY
+          fi
