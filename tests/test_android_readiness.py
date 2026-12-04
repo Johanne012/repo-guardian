@@ -10,22 +10,32 @@ SPEC.loader.exec_module(MODULE)
 
 
 class AndroidDiscoveryTests(unittest.TestCase):
-    def test_native_android_manifest_is_candidate(self):
+    def test_manifest_is_android_build_evidence(self):
         result = MODULE.classify_paths(["app/src/main/AndroidManifest.xml"])
         self.assertTrue(result["android_candidate"])
-        self.assertIn("android_manifest", result["signals"])
+        self.assertEqual("ANDROID_BUILD_EVIDENCE", result["detection_level"])
 
-    def test_flutter_project_is_candidate(self):
-        result = MODULE.classify_paths(["pubspec.yaml", "lib/main.dart"])
+    def test_android_gradle_build_is_evidence(self):
+        result = MODULE.classify_paths(["android/app/build.gradle.kts"])
         self.assertTrue(result["android_candidate"])
-        self.assertIn("pubspec_yaml", result["signals"])
+        self.assertIn("android_gradle_build", result["signals"])
+
+    def test_flutter_pubspec_alone_is_unconfirmed(self):
+        result = MODULE.classify_paths(["pubspec.yaml", "lib/main.dart"])
+        self.assertFalse(result["android_candidate"])
+        self.assertEqual("FRAMEWORK_CANDIDATE_UNCONFIRMED", result["detection_level"])
+        self.assertTrue(result["requires_manual_confirmation"])
+
+    def test_flutter_with_android_directory_is_candidate(self):
+        result = MODULE.classify_paths(["pubspec.yaml", "android/settings.gradle"])
+        self.assertTrue(result["android_candidate"])
 
     def test_web_only_project_is_not_candidate(self):
         result = MODULE.classify_paths(["package.json", "src/main.ts", "index.html"])
         self.assertFalse(result["android_candidate"])
-        self.assertEqual([], result["signals"])
+        self.assertEqual("NO_ANDROID_EVIDENCE", result["detection_level"])
 
-    def test_gradle_alone_is_not_enough(self):
+    def test_root_gradle_alone_is_not_android_evidence(self):
         result = MODULE.classify_paths(["build.gradle", "src/main/java/App.java"])
         self.assertFalse(result["android_candidate"])
 
