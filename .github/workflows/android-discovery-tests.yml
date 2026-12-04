@@ -1,0 +1,27 @@
+name: Android Discovery Tests
+
+on:
+  pull_request:
+    paths:
+      - "agent/android_readiness.py"
+      - "tests/test_android_readiness.py"
+      - ".github/workflows/android-discovery-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile scanner
+        run: python -m py_compile agent/android_readiness.py
+      - name: Run classifier tests
+        run: python -m unittest discover -s tests -p "test_android_readiness.py" -v
